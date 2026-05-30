@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>保戶服務追蹤清單</title>
+  <style>
+    /* ========== 基礎重置 ========== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      line-height: 1.6;
+      color: #1e3a5f;
+      /* 柔和藍白漸層背景，營造專業且舒適的視覺感受 */
+      background: linear-gradient(180deg, #f0f7ff 0%, #e8f4fc 40%, #ffffff 100%);
+      min-height: 100vh;
+      padding: 2rem 1.25rem 3rem;
+    }
+
+    /* ========== 頁面主容器 ========== */
+    .app {
+      width: 100%;
+      max-width: 40rem;
+      margin: 0 auto;
+    }
+
+    /* 頁首標題區 */
+    .page-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+      font-size: 1.625rem;
+      font-weight: 700;
+      color: #0c4a6e;
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.02em;
+    }
+
+    .page-header p {
+      font-size: 0.9375rem;
+      color: #64748b;
+    }
+
+    /* ========== 表單卡片（輸入區） ========== */
+    .form-card {
+      background: #ffffff;
+      border: 1px solid #dbeafe;
+      border-radius: 12px;
+      padding: 1.75rem;
+      box-shadow: 0 4px 20px rgba(14, 116, 144, 0.06);
+      margin-bottom: 2rem;
+    }
+
+    .form-card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #0369a1;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #e0f2fe;
+    }
+
+    /* 單一欄位：標籤 + 輸入框 */
+    .field {
+      margin-bottom: 1.125rem;
+    }
+
+    /* 表單最後一個欄位與按鈕之間的間距 */
+    .field--last {
+      margin-bottom: 1.5rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 0.375rem;
+    }
+
+    .field input {
+      width: 100%;
+      font-size: 1rem;
+      font-family: inherit;
+      padding: 0.75rem 1rem;
+      color: #1e293b;
+      background: #f8fafc;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .field input::placeholder {
+      color: #94a3b8;
+    }
+
+    .field input:focus {
+      background: #ffffff;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    /* 表單底部按鈕列：上一步 + 新增紀錄 */
+    .form-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .form-actions button {
+      flex: 1;
+      font-size: 1rem;
+      font-family: inherit;
+      font-weight: 600;
+      padding: 0.875rem 1.25rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s, background 0.2s, border-color 0.2s;
+    }
+
+    .form-actions button:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .form-actions button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 上一步：次要按鈕樣式 */
+    #undo-btn {
+      color: #0369a1;
+      background: #ffffff;
+      border: 1px solid #7dd3fc;
+    }
+
+    #undo-btn:hover:not(:disabled) {
+      background: #f0f9ff;
+      border-color: #38bdf8;
+    }
+
+    /* 新增紀錄：主要按鈕樣式 */
+    #add-btn {
+      color: #ffffff;
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      border: none;
+    }
+
+    #add-btn:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+
+    /* ========== 紀錄列表區 ========== */
+    .records-section h2 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #64748b;
+      letter-spacing: 0.04em;
+      margin-bottom: 1rem;
+    }
+
+    /* 尚無紀錄時的提示 */
+    .empty-hint {
+      text-align: center;
+      padding: 2.5rem 1.5rem;
+      color: #94a3b8;
+      font-size: 0.9375rem;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px dashed #bfdbfe;
+      border-radius: 12px;
+    }
+
+    .empty-hint.hidden {
+      display: none;
+    }
+
+    /* 卡片列表容器 */
+    #record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    /* 單筆保戶服務紀錄卡片（橫向：左側結案勾選、右側內容） */
+    .record-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      background: #ffffff;
+      border: 1px solid #e0f2fe;
+      border-left: 4px solid #0ea5e9;
+      border-radius: 10px;
+      padding: 1.125rem 1.25rem;
+      box-shadow: 0 2px 12px rgba(14, 116, 144, 0.05);
+      animation: cardIn 0.3s ease;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    /* 結案打勾區：核取方塊與說明文字 */
+    .close-check {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.375rem;
+      padding-top: 0.125rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .close-check input[type="checkbox"] {
+      width: 1.25rem;
+      height: 1.25rem;
+      accent-color: #0284c7;
+      cursor: pointer;
+    }
+
+    .close-check span {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      color: #64748b;
+      line-height: 1.3;
+      text-align: center;
+      max-width: 3.5rem;
+    }
+
+    /* 卡片主要內容（姓名、服務項目） */
+    .record-body {
+      flex: 1;
+      min-width: 0;
+      transition: opacity 0.3s ease, color 0.3s ease;
+    }
+
+    .record-card .client-name {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #0c4a6e;
+      margin-bottom: 0.375rem;
+      transition: color 0.3s ease, text-decoration-color 0.3s ease;
+    }
+
+    /* 日期、保險公司等次要資訊列 */
+    .record-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      font-size: 0.8125rem;
+      color: #64748b;
+      margin-bottom: 0.625rem;
+    }
+
+    .record-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .record-meta strong {
+      font-weight: 600;
+      color: #475569;
+    }
+
+    /* 服務項目與「已通知」同一列 */
+    .record-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .record-card .service-item {
+      display: inline-block;
+      font-size: 0.875rem;
+      color: #0369a1;
+      background: #e0f2fe;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      transition: color 0.3s ease, background 0.3s ease, text-decoration-color 0.3s ease;
+    }
+
+    /* 已通知勾選區 */
+    .notify-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .notify-check input[type="checkbox"] {
+      width: 1.125rem;
+      height: 1.125rem;
+      accent-color: #16a34a;
+      cursor: pointer;
+    }
+
+    .notify-check .notify-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: #64748b;
+      transition: color 0.2s ease;
+    }
+
+    /* 勾選後顯示於「已通知」後方的日期 */
+    .notify-check .notify-time {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #94a3b8;
+      display: none;
+    }
+
+    /* 勾選「已通知」後的視覺回饋 */
+    .record-card.is-notified .notify-check .notify-label {
+      color: #15803d;
+    }
+
+    .record-card.is-notified .notify-check .notify-time {
+      display: inline;
+      color: #16a34a;
+    }
+
+    .record-card.is-notified .notify-check input {
+      accent-color: #16a34a;
+    }
+
+    /*
+     * 結案狀態（勾選「結案打勾」後）
+     * 文字刪除線 + 顏色變淡，代表理賠撥款或服務已完成
+     */
+    .record-card.is-closed {
+      border-left-color: #94a3b8;
+      background: #f8fafc;
+    }
+
+    .record-card.is-closed .record-body {
+      opacity: 0.55;
+    }
+
+    .record-card.is-closed .client-name,
+    .record-card.is-closed .service-item,
+    .record-card.is-closed .record-meta,
+    .record-card.is-closed .record-meta strong {
+      text-decoration: line-through;
+      text-decoration-color: #94a3b8;
+      color: #94a3b8;
+    }
+
+    .record-card.is-closed .service-item {
+      background: #e2e8f0;
+    }
+
+    .record-card.is-closed .notify-check .notify-label,
+    .record-card.is-closed .notify-check .notify-time {
+      text-decoration: none;
+      color: #94a3b8;
+    }
+
+    .record-card.is-closed .close-check span {
+      color: #22c55e;
+    }
+
+    /*
+     * 歸檔淡出（1 秒後移除前可選擇性加上，讓消失更柔和）
+     */
+    .record-card.is-archiving {
+      opacity: 0;
+      transform: translateX(8px);
+      pointer-events: none;
+    }
+
+    /* 新卡片淡入動畫 */
+    @keyframes cardIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 頁面標題 -->
+    <header class="page-header">
+      <h1>保戶服務追蹤清單</h1>
+      <p>記錄日期、保戶、保險公司與服務項目，方便追蹤後續進度</p>
+    </header>
+
+    <!-- 輸入表單區 -->
+    <section class="form-card" aria-labelledby="form-title">
+      <h2 id="form-title">新增服務紀錄</h2>
+
+      <div class="field">
+        <label for="record-date">日期</label>
+        <input
+          type="date"
+          id="record-date"
+        />
+      </div>
+
+      <div class="field">
+        <label for="client-name">保戶姓名</label>
+        <input
+          type="text"
+          id="client-name"
+          placeholder="請輸入保戶姓名"
+          autocomplete="name"
+        />
+      </div>
+
+      <div class="field">
+        <label for="insurer">保險公司</label>
+        <input
+          type="text"
+          id="insurer"
+          placeholder="例如：國泰人壽、富邦產險、新光人壽"
+          autocomplete="organization"
+        />
+      </div>
+
+      <div class="field field--last">
+        <label for="service-item">服務項目</label>
+        <input
+          type="text"
+          id="service-item"
+          placeholder="例如：醫療理賠、保單健診、車險續保"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="form-actions">
+        <button type="button" id="undo-btn" disabled>上一步</button>
+        <button type="button" id="add-btn">新增紀錄</button>
+      </div>
+    </section>
+
+    <!-- 紀錄列表區：點擊新增後，卡片會顯示在此 -->
+    <section class="records-section">
+      <h2>服務紀錄一覽</h2>
+      <p id="empty-hint" class="empty-hint">
+        尚無服務紀錄，請在上方填寫完整資料後，按「新增紀錄」
+      </p>
+      <div id="record-list" role="list"></div>
+    </section>
+  </div>
+
+  <script>
+    // ============================================================
+    // 保戶服務追蹤清單 — JavaScript 邏輯
+    // ============================================================
+
+    // --- 取得頁面上的 DOM 元素 ---
+    // 日期輸入框
+    const recordDateInput = document.getElementById("record-date");
+    // 保戶姓名輸入框
+    const clientNameInput = document.getElementById("client-name");
+    // 保險公司輸入框
+    const insurerInput = document.getElementById("insurer");
+    // 服務項目輸入框
+    const serviceItemInput = document.getElementById("service-item");
+    // 「上一步」按鈕（撤銷最後一筆新增）
+    const undoBtn = document.getElementById("undo-btn");
+    // 「新增紀錄」按鈕
+    const addBtn = document.getElementById("add-btn");
+    // 存放所有紀錄卡片的容器
+    const recordList = document.getElementById("record-list");
+    // 尚無紀錄時的提示文字
+    const emptyHint = document.getElementById("empty-hint");
+
+    // 結案後等待多久再從畫面移除（毫秒），代表歸檔
+    const ARCHIVE_DELAY_MS = 1000;
+
+    /**
+     * 更新「尚無紀錄」提示的顯示狀態
+     * 當列表中有至少一張卡片時，隱藏提示；否則顯示提示
+     */
+    function updateEmptyHint() {
+      const hasRecords = recordList.children.length > 0;
+      emptyHint.classList.toggle("hidden", hasRecords);
+    }
+
+    /**
+     * 更新「上一步」按鈕是否可按
+     * 列表為空、或最後一筆正在結案／歸檔時，停用按鈕
+     */
+    function updateUndoButtonState() {
+      const lastCard = recordList.lastElementChild;
+      const canUndo =
+        lastCard !== null &&
+        !lastCard.classList.contains("is-closed") &&
+        !lastCard.classList.contains("is-archiving");
+      undoBtn.disabled = !canUndo;
+    }
+
+    /**
+     * 將 ISO 日期字串（YYYY-MM-DD）轉成較易讀的中文顯示格式
+     * @param {string} isoDate - 來自 <input type="date"> 的值
+     * @returns {string} 例如「2026/05/30」
+     */
+    function formatDisplayDate(isoDate) {
+      const parts = isoDate.split("-");
+      if (parts.length === 3) {
+        return parts[0] + "/" + parts[1] + "/" + parts[2];
+      }
+      return isoDate;
+    }
+
+    /**
+     * 取得目前時間，格式化為勾選「已通知」時顯示的日期
+     * @returns {string} 例如「2026/05/30」
+     */
+    function formatNotifyCheckedDate() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      return yyyy + "/" + mm + "/" + dd;
+    }
+
+    /**
+     * 處理「已通知」核取方塊：勾選時標記卡片並記錄日期，取消則還原
+     * @param {HTMLInputElement} checkbox - 「已通知」核取方塊
+     * @param {HTMLElement} notifyTimeEl - 顯示勾選日期的元素
+     * @param {HTMLElement} card - 對應的紀錄卡片
+     */
+    function handleNotifyCheckboxChange(checkbox, notifyTimeEl, card) {
+      // 依勾選狀態切換 is-notified class，供 CSS 顯示綠色標示
+      card.classList.toggle("is-notified", checkbox.checked);
+
+      if (checkbox.checked) {
+        // 勾選當下寫入日期，顯示在「已通知」後方
+        notifyTimeEl.textContent = formatNotifyCheckedDate();
+      } else {
+        // 取消勾選時清除日期
+        notifyTimeEl.textContent = "";
+      }
+    }
+
+    /**
+     * 建立一張保戶服務紀錄卡片
+     * @param {Object} data - 紀錄內容
+     * @param {string} data.recordDate - 日期（YYYY-MM-DD）
+     * @param {string} data.clientName - 保戶姓名
+     * @param {string} data.insurer - 保險公司
+     * @param {string} data.serviceItem - 服務項目
+     * @returns {HTMLElement} 建立好的卡片元素
+     */
+    function createRecordCard(data) {
+      const { recordDate, clientName, insurer, serviceItem } = data;
+      // 外層卡片容器
+      const card = document.createElement("article");
+      card.className = "record-card";
+      card.setAttribute("role", "listitem");
+
+      // 將原始資料存於 dataset，供「上一步」還原表單使用
+      card.dataset.recordDate = recordDate;
+      card.dataset.clientName = clientName;
+      card.dataset.insurer = insurer;
+      card.dataset.serviceItem = serviceItem;
+
+      // --- 左側：結案打勾核取方塊 ---
+      const closeLabel = document.createElement("label");
+      closeLabel.className = "close-check";
+      closeLabel.setAttribute("title", "勾選代表理賠撥款或服務已完成");
+
+      const closeCheckbox = document.createElement("input");
+      closeCheckbox.type = "checkbox";
+      closeCheckbox.className = "close-checkbox";
+      closeCheckbox.setAttribute("aria-label", "結案打勾");
+
+      const closeLabelText = document.createElement("span");
+      closeLabelText.textContent = "結案打勾";
+
+      closeLabel.appendChild(closeCheckbox);
+      closeLabel.appendChild(closeLabelText);
+
+      // 勾選狀態改變時，處理結案視覺與歸檔移除
+      closeCheckbox.addEventListener("change", function (event) {
+        handleCloseCheckboxChange(event.target, card);
+      });
+
+      // --- 右側：保戶姓名與服務項目 ---
+      const body = document.createElement("div");
+      body.className = "record-body";
+
+      const nameEl = document.createElement("p");
+      nameEl.className = "client-name";
+      nameEl.textContent = clientName;
+
+      // 日期與保險公司資訊列
+      const metaEl = document.createElement("div");
+      metaEl.className = "record-meta";
+
+      const dateSpan = document.createElement("span");
+      dateSpan.className = "record-date";
+      dateSpan.innerHTML = "<strong>日期</strong> " + formatDisplayDate(recordDate);
+
+      const insurerSpan = document.createElement("span");
+      insurerSpan.className = "record-insurer";
+      insurerSpan.innerHTML = "<strong>保險公司</strong> " + insurer;
+
+      metaEl.appendChild(dateSpan);
+      metaEl.appendChild(insurerSpan);
+
+      // 底部：服務項目標籤 + 已通知勾選
+      const footerEl = document.createElement("div");
+      footerEl.className = "record-footer";
+
+      const serviceEl = document.createElement("span");
+      serviceEl.className = "service-item";
+      serviceEl.textContent = serviceItem;
+
+      const notifyLabel = document.createElement("label");
+      notifyLabel.className = "notify-check";
+      notifyLabel.setAttribute("title", "勾選代表已通知保戶相關事宜");
+
+      const notifyCheckbox = document.createElement("input");
+      notifyCheckbox.type = "checkbox";
+      notifyCheckbox.className = "notify-checkbox";
+      notifyCheckbox.setAttribute("aria-label", "已通知");
+
+      const notifyLabelText = document.createElement("span");
+      notifyLabelText.className = "notify-label";
+      notifyLabelText.textContent = "已通知";
+
+      // 勾選後顯示於「已通知」後方的日期（預設為空）
+      const notifyTimeEl = document.createElement("span");
+      notifyTimeEl.className = "notify-time";
+      notifyTimeEl.setAttribute("aria-live", "polite");
+
+      notifyLabel.appendChild(notifyCheckbox);
+      notifyLabel.appendChild(notifyLabelText);
+      notifyLabel.appendChild(notifyTimeEl);
+
+      notifyCheckbox.addEventListener("change", function (event) {
+        handleNotifyCheckboxChange(event.target, notifyTimeEl, card);
+      });
+
+      footerEl.appendChild(serviceEl);
+      footerEl.appendChild(notifyLabel);
+
+      body.appendChild(nameEl);
+      body.appendChild(metaEl);
+      body.appendChild(footerEl);
+
+      card.appendChild(closeLabel);
+      card.appendChild(body);
+
+      return card;
+    }
+
+    /**
+     * 處理「結案打勾」核取方塊的勾選／取消
+     * @param {HTMLInputElement} checkbox - 該卡片上的核取方塊
+     * @param {HTMLElement} card - 對應的紀錄卡片元素
+     */
+    function handleCloseCheckboxChange(checkbox, card) {
+      // 若使用者取消勾選，且尚未進入歸檔流程，則還原為進行中狀態
+      if (!checkbox.checked) {
+        card.classList.remove("is-closed", "is-archiving");
+
+        // 清除已排程的淡出與歸檔計時，避免卡片被誤刪
+        if (card._archiveTimerId !== undefined) {
+          clearTimeout(card._archiveTimerId);
+          card._archiveTimerId = undefined;
+        }
+        if (card._fadeTimerId !== undefined) {
+          clearTimeout(card._fadeTimerId);
+          card._fadeTimerId = undefined;
+        }
+
+        checkbox.disabled = false;
+        updateUndoButtonState();
+        return;
+      }
+
+      // --- 已勾選：套用結案視覺（刪除線、顏色變淡）---
+      card.classList.add("is-closed");
+
+      // 避免在等待歸檔期間重複操作造成多次計時
+      checkbox.disabled = true;
+      updateUndoButtonState();
+
+      // 約在歸檔前 0.35 秒啟動淡出動畫（與 CSS transition 時間配合）
+      const FADE_BEFORE_REMOVE_MS = 350;
+      card._fadeTimerId = setTimeout(function () {
+        if (card.isConnected) {
+          card.classList.add("is-archiving");
+        }
+      }, ARCHIVE_DELAY_MS - FADE_BEFORE_REMOVE_MS);
+
+      // --- 滿 1 秒後從畫面移除 DOM，代表歸檔 ---
+      card._archiveTimerId = setTimeout(function () {
+        card.remove();
+        card._archiveTimerId = undefined;
+        card._fadeTimerId = undefined;
+        updateEmptyHint();
+        updateUndoButtonState();
+      }, ARCHIVE_DELAY_MS);
+    }
+
+    /**
+     * 上一步：移除最後一筆新增的紀錄，並將資料還原至輸入區以便修改
+     */
+    function undoLastRecord() {
+      const lastCard = recordList.lastElementChild;
+
+      // 沒有任何紀錄時不執行
+      if (lastCard === null) {
+        return;
+      }
+
+      // 最後一筆若已結案或正在歸檔，無法撤銷
+      if (
+        lastCard.classList.contains("is-closed") ||
+        lastCard.classList.contains("is-archiving")
+      ) {
+        alert("此筆紀錄已結案處理中，無法使用上一步。");
+        return;
+      }
+
+      // 從卡片讀取當初新增的資料，填回表單
+      recordDateInput.value = lastCard.dataset.recordDate || "";
+      clientNameInput.value = lastCard.dataset.clientName || "";
+      insurerInput.value = lastCard.dataset.insurer || "";
+      serviceItemInput.value = lastCard.dataset.serviceItem || "";
+
+      // 自列表移除該卡片
+      lastCard.remove();
+
+      updateEmptyHint();
+      updateUndoButtonState();
+      clientNameInput.focus();
+    }
+
+    /**
+     * 讀取表單、驗證後新增一筆紀錄
+     * 若任一欄位為空（僅空白），則不新增並聚焦到第一個未填欄位
+     */
+    function addRecord() {
+      // 讀取輸入值（文字欄位去除前後空白）
+      const recordDate = recordDateInput.value;
+      const clientName = clientNameInput.value.trim();
+      const insurer = insurerInput.value.trim();
+      const serviceItem = serviceItemInput.value.trim();
+
+      // 驗證：日期必須選擇
+      if (recordDate === "") {
+        recordDateInput.focus();
+        return;
+      }
+
+      // 驗證：保戶姓名不可為空
+      if (clientName === "") {
+        clientNameInput.focus();
+        return;
+      }
+
+      // 驗證：保險公司不可為空
+      if (insurer === "") {
+        insurerInput.focus();
+        return;
+      }
+
+      // 驗證：服務項目不可為空
+      if (serviceItem === "") {
+        serviceItemInput.focus();
+        return;
+      }
+
+      // 建立卡片並插入列表最下方（最新紀錄在下方）
+      const card = createRecordCard({
+        recordDate: recordDate,
+        clientName: clientName,
+        insurer: insurer,
+        serviceItem: serviceItem,
+      });
+      recordList.appendChild(card);
+
+      // 清空表單，方便繼續輸入下一筆（日期保留，方便連續登打同日案件）
+      clientNameInput.value = "";
+      insurerInput.value = "";
+      serviceItemInput.value = "";
+      clientNameInput.focus();
+
+      // 更新空狀態提示與「上一步」按鈕狀態
+      updateEmptyHint();
+      updateUndoButtonState();
+    }
+
+    // --- 事件綁定 ---
+
+    // 點擊「上一步」：撤銷最後一筆新增
+    undoBtn.addEventListener("click", undoLastRecord);
+
+    // 點擊「新增紀錄」按鈕時執行新增
+    addBtn.addEventListener("click", addRecord);
+
+    // 在「服務項目」欄位按 Enter 時，等同點擊新增（提升輸入效率）
+    serviceItemInput.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addRecord();
+      }
+    });
+
+    // 頁面載入時：日期預設為今天，減少重複選日期的操作
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, "0");
+    const dd = String(today.getDate()).padStart(2, "0");
+    recordDateInput.value = yyyy + "-" + mm + "-" + dd;
+
+    // 頁面載入完成時，確認空狀態提示與「上一步」按鈕是否正確
+    updateEmptyHint();
+    updateUndoButtonState();
+  </script>
+</body>
+</html>
